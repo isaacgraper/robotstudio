@@ -36,7 +36,8 @@ Model (`model/integrations.py`):
 - `GitHubConnectionIn`: `host` (default `github.com`), `owner`, `repo`, `token` (write-only,
   optional when the token comes from `ROBOTSTUDIO_GITHUB_TOKEN`).
 - `GitHubConnection`: `host`, `owner`, `repo`, `default_branch`, `permissions`
-  (`pull`, `push`), `token_source` (`env` | `keyring`), `verified_at`. Never the token.
+  (`pull`, `push`), `has_workflows`, `token_source` (`env` | `keyring`), `verified_at`. Never the
+  token.
 
 Secrets (`integrations/secrets.py`), per ADR-0004:
 
@@ -48,7 +49,8 @@ GitHub client (`integrations/github.py`):
 
 - `verify(host, owner, repo, token) -> GitHubConnection`: `GET /repos/{owner}/{repo}` on
   `https://api.github.com` or `https://{host}/api/v3` for Enterprise, with `httpx` and a
-  10-second timeout. Maps 401 to "invalid token", 404 to "repository not found or no access".
+  10-second timeout, then `GET /repos/{owner}/{repo}/contents/.github/workflows` on the
+  default branch (404 means `has_workflows: false`). Maps 401 to "invalid token", 404 to "repository not found or no access".
 
 API (`api/app.py`):
 
@@ -76,7 +78,8 @@ CLI and MCP: `robotstudio github connect|status|disconnect`; MCP gets a read-onl
 - States:
   - Not connected: form with host, owner/repo (accepts a pasted repository URL), token.
   - Connecting: button disabled, inline progress.
-  - Connected: repository, default branch, permissions, token source, last verified, with
+  - Connected: repository, default branch, permissions, token source, last verified, a "No
+    workflows yet" note when `has_workflows` is false, with
     **Verify** and **Disconnect**.
   - Error: message from the API next to the field it concerns.
 - The token field is a password input, is cleared after submit, and is never read back.
@@ -91,17 +94,26 @@ CLI and MCP: `robotstudio github connect|status|disconnect`; MCP gets a read-onl
    the connection succeeds with `token_source: env`.
 4. Given a connection, when the user disconnects, then `integrations.json` drops the GitHub
    entry and the keyring entry is deleted.
-5. No API response, log line, run output or export contains the token.
+5. Given a repository without `.github/workflows`, when the user connects, then the connection
+   succeeds and the card shows "No workflows yet".
+6. No API response, log line, run output or export contains the token.
 
 ## Test plan
 
 - Backend: pytest for `secrets.py` (env, keyring, neither), `github.verify` with `httpx`
-  mocked (200, 401, 404, timeout), and the four routes with `TestClient`, including a check that
+  mocked (200, 401, 404, timeout, workflows present and missing), and the four routes with `TestClient`, including a check that
   responses and `integrations.json` never contain the token.
 - Frontend: `npm run build`; manual run through the four UI states against a test repository.
 
-## Open questions
+## Dependencies
 
-- Add `httpx` and `keyring` as runtime dependencies, or as a `github` extra?
-- Should connecting also check that the default branch has a `.github/workflows` directory, in
-  preparation for CI-1?
+- `httpx` moves from the dev group to runtime `dependencies`: GitHub is P0, so every install
+  needs it.
+- `keyring` becomes an optional extra, `robotstudio[keyring]`. Headless and Docker setups often
+  have no keyring backend and use `ROBOTSTUDIO_GITHUB_TOKEN` instead.
+
+## Workflow check
+
+`verify` also lists `.github/workflows` on the default branch. If it is missing or empty, the
+connection still succeeds and the response sets `has_workflows: false`; the card shows "No
+workflows yet" so the user knows CI-1 will add them.
