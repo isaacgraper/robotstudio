@@ -56,6 +56,12 @@ Release: version lives in `pyproject.toml` (and `web/package.json`). `publish.ym
 
 ## Token and workflow rules
 
+### Git workflow
+- GitHub Flow, not Git Flow: `main` is the only long-lived branch. There is no `dev`.
+- Every change, feature or plan gets its own branch from an up-to-date `main` (`add/*`, `fix/*`, `chore/*`).
+- Commits are atomic and follow Conventional Commits (`feat:`, `fix:`, `docs:`, `chore:`, ...).
+- When the work is done, open a pull request directly against `main`.
+
 ### Task sizing
 - Small tasks (1-2 files, quick bug fixes, minor UI tweaks): no plan. Read only the target files, apply the minimal fix directly, and explain in under 3 sentences.
 - Multi-file features, refactors or complex updates (3+ files or architectural changes): before writing code, write a concise plan of at most 40 lines with Goal, Target Files, Key Constraints and a Checklist. Stop and wait for approval before executing, and report progress against the checklist as each step finishes. Put the plan in a `PLAN.md` file only when asked, and ask before deleting it.
