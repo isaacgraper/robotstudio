@@ -50,3 +50,6 @@ web/.vite/
 # Build output copied into the package for wheel builds
 src/robotstudio/web_dist/
 
+
+# Local Claude Code settings
+.claude/settings.local.json
