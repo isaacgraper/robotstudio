@@ -1,9 +1,23 @@
-import { useEffect, useState, useCallback } from "react";
+/**
+ * Robotstudio - Visual Robot Framework Authoring Platform
+ * Main Application Component
+ *
+ * Top-level React component orchestrating the UI: suite sidebar, Blockly editor,
+ * preview/validation/run panes, and toolbar actions. Communicates with the
+ * backend API via the client module.
+ *
+ * @packageDocumentation
+ */
+
+import { useEffect, useState, useCallback, useMemo } from "react";
 import { BlocklyEditor } from "./components/BlocklyEditor";
 import { fetchCatalog, fetchSuites, fetchSuite, saveSuite, updateSuite, deleteSuite, previewDocument, validateDocument, initWorkspace, runSuite, runExportUrl, catalogToKeywordOptions } from "./api/client";
 import type { RunSummary } from "./api/client";
 import type { CanvasDocument } from "./types/canvas";
 
+/**
+ * Suite entry as displayed in the sidebar list.
+ */
 interface SuiteEntry {
   stem: string;
   name: string;
@@ -12,6 +26,14 @@ interface SuiteEntry {
   updated: string;
 }
 
+/**
+ * App - Root component for the Robotstudio web application.
+ *
+ * Manages global state: catalog, suite list, current document, and UI panes.
+ * Provides handlers for all user actions (save, run, validate, preview, delete).
+ *
+ * @returns Main application layout
+ */
 function App() {
   const [catalog, setCatalog] = useState<{ keywords: Array<any> } | null>(null);
   const [suites, setSuites] = useState<SuiteEntry[]>([]);
@@ -55,10 +77,15 @@ function App() {
   }, [loadInitial]);
 
   const handleSuiteSelect = async (suite: SuiteEntry) => {
-    setCurrentSuite(suite);
     try {
       const data = await fetchSuite(suite.stem);
+      // Set both together: the editor reloads when the suite key changes and must
+      // see the matching document, not the previous suite's.
+      setCurrentSuite(suite);
       setDocument(data.document);
+      setPreview(null);
+      setValidation(null);
+      setRun(null);
     } catch (e) {
       setError("Failed to load suite");
       console.error(e);
@@ -128,6 +155,7 @@ function App() {
     if (!document) return;
     try {
       const result = await previewDocument(document);
+      setValidation(null);
       setPreview(result);
     } catch (e) {
       setError("Preview failed");
@@ -139,6 +167,7 @@ function App() {
     if (!document) return;
     try {
       const result = await validateDocument(document, dryRun);
+      setPreview(null);
       setValidation(result.validation);
     } catch (e) {
       setError("Validation failed");
@@ -160,7 +189,11 @@ function App() {
     }
   };
 
-  const keywordOptions = catalog ? catalogToKeywordOptions(catalog) : [];
+  // Stable identity: Blockly only rebuilds its toolbox when this actually changes.
+  const keywordOptions = useMemo(
+    () => (catalog ? catalogToKeywordOptions(catalog) : []),
+    [catalog]
+  );
 
   if (loading) {
     return (
@@ -238,6 +271,7 @@ function App() {
                 <div className="blockly-pane">
                   <BlocklyEditor
                     initialDocument={document}
+                    documentKey={currentSuite?.stem ?? "new"}
                     onChange={handleDocumentChange}
                     expertMode={expertMode}
                     keywordOptions={keywordOptions}
@@ -257,8 +291,8 @@ function App() {
                         </div>
                         {run.error && <p className="run-error">{run.error}</p>}
                         <ul className="run-cases">
-                          {run.cases.map((c, i) => (
-                            <li key={i} className={c.status.toLowerCase()}>
+                          {(run.cases ?? []).map((c, i) => (
+                            <li key={i} className={(c.status ?? "").toLowerCase()}>
                               <strong>{c.status}</strong> {c.name}
                               <span className="run-case-time">{c.elapsed_ms} ms</span>
                               {c.message && <em>{c.message}</em>}
