@@ -1,5 +1,9 @@
 # Robotstudio
 
+> Robotstudio is an open-source revival of the Automation Studio idea presented at RoboCon:
+> a drag-and-drop visual platform for Robot Framework where the `.robot` file stays the
+> source. See [docs/](docs/README.md) for the vision, requirements and roadmap.
+
 Visual, model-driven authoring, execution and export for
 [Robot Framework](https://robotframework.org). Drag blocks, keep real `.robot`
 files, run suites, and let an LLM drive the whole thing over MCP.
