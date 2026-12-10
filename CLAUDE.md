@@ -62,6 +62,11 @@ Release: version lives in `pyproject.toml` (and `web/package.json`). `publish.ym
 - Commits are atomic and follow Conventional Commits (`feat:`, `fix:`, `docs:`, `chore:`, ...).
 - When the work is done, open a pull request directly against `main`.
 
+### Specs and ADRs
+- Every feature needs a spec in `docs/specs/` (from `0000-template.md`) before code. Include the Backend or Frontend section only when that module changes (a new route, model, page or component).
+- A decision that binds future work, crosses modules or is hard to reverse gets an ADR in `docs/adr/`. Accepted ADRs are not edited; supersede them with a new one.
+- Specs and ADRs cite requirement IDs from `docs/requirements.md`.
+
 ### Task sizing
 - Small tasks (1-2 files, quick bug fixes, minor UI tweaks): no plan. Read only the target files, apply the minimal fix directly, and explain in under 3 sentences.
 - Multi-file features, refactors or complex updates (3+ files or architectural changes): before writing code, write a concise plan of at most 40 lines with Goal, Target Files, Key Constraints and a Checklist. Stop and wait for approval before executing, and report progress against the checklist as each step finishes. Put the plan in a `PLAN.md` file only when asked, and ask before deleting it.
